@@ -13,10 +13,10 @@ test('枠に入る分: 送ると親の「支払う」に出る → 注文済み 
   await kid.page.getByRole('link', { name: '履歴を見る' }).click()
   await expect(requestCard(kid.page, note).locator('.badge')).toHaveText('OK')
 
-  // 親は一覧を開いたまま。何も押さなくても出て、枠も減る
+  // 親は一覧を開いたまま。何も押さなくても出る。まだ払っていないので枠は減らない
   const row = requestCard(parent.page, note)
   await expect(row.locator('.badge')).toHaveText('未払い', LIVE)
-  await expect(parent.page.locator('.family-code')).not.toContainText(UNUSED_BUDGET)
+  await expect(parent.page.locator('.family-code')).toContainText(UNUSED_BUDGET)
   await row.getByRole('link').click()
 
   await expect(parent.page.getByRole('heading', { name: /で支払う/ })).toBeVisible()
@@ -25,6 +25,8 @@ test('枠に入る分: 送ると親の「支払う」に出る → 注文済み 
   await parent.page.getByRole('button', { name: /注文済み/ }).click()
   await expect(requestCard(parent.page, note).locator('.badge')).toHaveText('注文済み', LIVE)
   await expect(requestCard(kid.page, note).locator('.badge')).toHaveText('注文済み', LIVE)
+  // 注文済みにしたら枠が減る
+  await expect(parent.page.locator('.family-code')).not.toContainText(UNUSED_BUDGET, LIVE)
 
   const { requests, notifyCalls } = await storedFamily(kid.code)
   expect(requests).toHaveLength(1)

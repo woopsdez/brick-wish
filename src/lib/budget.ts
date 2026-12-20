@@ -20,14 +20,11 @@ export function requestView(r: WishRequest, now: Date = new Date()): RequestView
   return r.status
 }
 
-/** 今月使った枠（送料別）。親が「今払う」にした分は枠の外なので数えない */
+/** 今月使った枠（送料別）。親が「注文済み」にした分だけ数える（未払いは数えない）。親が「今払う」にした分は枠の外なので数えない */
 export function spentThisMonth(requests: WishRequest[], now: Date = new Date()): number {
   const key = monthKey(now)
   return requests
-    .filter((r) => {
-      const v = requestView(r, now)
-      return (v === 'approved' || v === 'ordered') && r.approved_by !== 'parent' && (r.pay_month ?? monthKey(new Date(r.created_at))) === key
-    })
+    .filter((r) => r.status === 'ordered' && r.approved_by !== 'parent' && (r.pay_month ?? monthKey(new Date(r.created_at))) === key)
     .reduce((n, r) => n + (r.total_yen ?? 0), 0)
 }
 
