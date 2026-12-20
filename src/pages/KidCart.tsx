@@ -54,14 +54,8 @@ export function KidCart() {
     setBusy(true)
     setErr(null)
     try {
-      // 送信直前に最新の枠で確かめる（別の端末で使っている可能性）
-      const fam = await getStore().getFamily(familyId)
-      const all = await getStore().list(familyId)
-      const p = planCart(fam, all, cart)
-      if (p.over > 0) {
-        setErr(`今月の枠が変わりました。あと ${yen(p.remaining)} です`)
-        return
-      }
+      // 枠を超えていても送れる（超えた分は画面で警告するだけ）
+      const p = planCart(family, requests, cart)
       const now = new Date().toISOString()
       const toRequest = (lines: CartItem[], fields: Pick<WishRequest, 'status' | 'approved_by' | 'total_yen' | 'pay_month'>): WishRequest => {
         const items = lines.map(({ next_month: _omit, ...rest }) => rest)
@@ -143,7 +137,7 @@ export function KidCart() {
                 <span className="num">{yen(plan.nextTotal)}</span>
               </div>
             )}
-            {plan.over > 0 && <p className="budget-verdict">{yen(plan.over)} オーバーです。「来月に回す」か、個数を減らしてください</p>}
+            {plan.over > 0 && <p className="budget-verdict">{yen(plan.over)} オーバーです。このまま送れますが、「来月に回す」か個数を減らすと枠に入ります</p>}
             {plan.unknown.length > 0 && <p className="muted small">価格がわからないパーツは保護者が確認します</p>}
           </section>
           <label>
@@ -151,7 +145,7 @@ export function KidCart() {
             <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="例: 変形するロボットを作りたい" rows={2} />
           </label>
           {err && <p className="error">{err}</p>}
-          <button className="btn btn-big btn-kid" onClick={() => void send()} disabled={busy || plan.over > 0}>
+          <button className="btn btn-big btn-kid" onClick={() => void send()} disabled={busy}>
             送る
           </button>
         </div>

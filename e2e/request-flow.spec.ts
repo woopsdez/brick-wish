@@ -34,7 +34,7 @@ test('枠に入る分: 送ると親の「支払う」に出る → 注文済み 
   expectNoLeak(kid.context, parent.context)
 })
 
-test('枠を超える分: 来月に回すまで送れない → 親が個数を減らして今払う → 本人の画面がすぐ進む → 注文済み', async ({ browser }) => {
+test('枠を超える分: 警告は出るが送れる。来月に回すと警告が消える → 親が個数を減らして今払う → 本人の画面がすぐ進む → 注文済み', async ({ browser }) => {
   const kid = await openKid(browser)
   const parent = await openParent(browser, kid.code)
   const note = '変形するロボット'
@@ -43,7 +43,7 @@ test('枠を超える分: 来月に回すまで送れない → 親が個数を�
   await addPart(kid.page, { qty: OVER_BUDGET_QTY })
   await openCart(kid.page)
   await expect(kid.page.getByText(/オーバーです/)).toBeVisible()
-  await expect(sendButton(kid.page)).toBeDisabled()
+  await expect(sendButton(kid.page)).toBeEnabled()
 
   await kid.page.getByRole('button', { name: '来月に回す' }).click()
   await expect(kid.page.getByText(/オーバーです/)).toHaveCount(0)
