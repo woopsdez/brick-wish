@@ -38,6 +38,7 @@ export function Parent() {
   const others = requests.filter((r) => r.status === 'rejected' || r.status === 'ordered')
   const spent = spentThisMonth(requests)
   const open = pending.length + toPay.length
+  const overBudget = family ? Math.max(0, spent - family.monthly_budget_yen) : 0
   const pct = family && family.monthly_budget_yen > 0 ? Math.min(100, Math.round((spent / family.monthly_budget_yen) * 100)) : 0
 
   return (
@@ -71,7 +72,8 @@ export function Parent() {
               {yen(spent)} / {yen(family.monthly_budget_yen)}
             </span>
           </div>
-          <div className="budget-bar" aria-hidden="true">
+          {overBudget > 0 && <p className="budget-over">{yen(overBudget)} オーバー</p>}
+          <div className={`budget-bar ${overBudget > 0 ? 'is-over' : ''}`} aria-hidden="true">
             <span style={{ width: `${pct}%` }} />
           </div>
           <div className="row small" style={{ marginTop: 8 }}>

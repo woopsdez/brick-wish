@@ -13,10 +13,10 @@ test('枠に入る分: 送ると親の「支払う」に出る → 注文済み 
   await kid.page.getByRole('link', { name: '履歴を見る' }).click()
   await expect(requestCard(kid.page, note).locator('.badge')).toHaveText('OK')
 
-  // 親は一覧を開いたまま。何も押さなくても出て、枠も減る
+  // 親は一覧を開いたまま。何も押さなくても出る。まだ払っていないので枠は減らない
   const row = requestCard(parent.page, note)
   await expect(row.locator('.badge')).toHaveText('未払い', LIVE)
-  await expect(parent.page.locator('.family-code')).not.toContainText(UNUSED_BUDGET)
+  await expect(parent.page.locator('.family-code')).toContainText(UNUSED_BUDGET)
   await row.getByRole('link').click()
 
   await expect(parent.page.getByRole('heading', { name: /で支払う/ })).toBeVisible()
@@ -25,6 +25,8 @@ test('枠に入る分: 送ると親の「支払う」に出る → 注文済み 
   await parent.page.getByRole('button', { name: /注文済み/ }).click()
   await expect(requestCard(parent.page, note).locator('.badge')).toHaveText('注文済み', LIVE)
   await expect(requestCard(kid.page, note).locator('.badge')).toHaveText('注文済み', LIVE)
+  // 注文済みにしたら枠が減る
+  await expect(parent.page.locator('.family-code')).not.toContainText(UNUSED_BUDGET, LIVE)
 
   const { requests, notifyCalls } = await storedFamily(kid.code)
   expect(requests).toHaveLength(1)
@@ -34,7 +36,7 @@ test('枠に入る分: 送ると親の「支払う」に出る → 注文済み 
   expectNoLeak(kid.context, parent.context)
 })
 
-test('枠を超える分: 来月に回すまで送れない → 親が個数を減らして今払う → 本人の画面がすぐ進む → 注文済み', async ({ browser }) => {
+test('枠を超える分: 警告は出るが送れる。来月に回すと警告が消える → 親が個数を減らして今払う → 本人の画面がすぐ進む → 注文済み', async ({ browser }) => {
   const kid = await openKid(browser)
   const parent = await openParent(browser, kid.code)
   const note = '変形するロボット'
@@ -43,7 +45,7 @@ test('枠を超える分: 来月に回すまで送れない → 親が個数を�
   await addPart(kid.page, { qty: OVER_BUDGET_QTY })
   await openCart(kid.page)
   await expect(kid.page.getByText(/オーバーです/)).toBeVisible()
-  await expect(sendButton(kid.page)).toBeDisabled()
+  await expect(sendButton(kid.page)).toBeEnabled()
 
   await kid.page.getByRole('button', { name: '来月に回す' }).click()
   await expect(kid.page.getByText(/オーバーです/)).toHaveCount(0)
